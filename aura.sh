@@ -26,7 +26,7 @@ restart_svc() {
     fi
 }
 
-echo "[1/7] Installing base packages, PHP 8.4, Nginx, Redis, MariaDB & Node.js 22..."
+echo "[1/7] Installing base packages, PHP 8.4 (including sqlite3), Nginx, Redis, MariaDB & Node.js 22..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y --no-install-recommends \
@@ -36,14 +36,13 @@ apt-get install -y --no-install-recommends \
 add-apt-repository -y ppa:ondrej/php
 apt-get update -y
 apt-get install -y --no-install-recommends \
-    php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-redis \
+    php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-sqlite3 php8.4-redis \
     php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-bcmath \
     php8.4-gd php8.4-intl
 
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt-get install -y --no-install-recommends nodejs
 
-# Ensure Classic Yarn v1 works cleanly without Yarn Berry conflict
 rm -f /usr/bin/yarn
 npm install -g yarn
 
@@ -57,8 +56,11 @@ mkdir -p /tmp/auracloud_src "${PANEL_DIR}"
 curl -fSL "${ZIP_URL}" -o /tmp/auracloud-panel.zip
 unzip -q /tmp/auracloud-panel.zip -d /tmp/auracloud_src
 
-# Handle zip with or without a single top-level directory
-TOP_ITEMS=("$(ls -A /tmp/auracloud_src)")
+TOP_ITEMS=()
+while IFS= read -r item; do
+    TOP_ITEMS+=("$item")
+done < <(ls -A /tmp/auracloud_src)
+
 if [ "${#TOP_ITEMS[@]}" -eq 1 ] && [ -d "/tmp/auracloud_src/${TOP_ITEMS[0]}" ]; then
     cp -a "/tmp/auracloud_src/${TOP_ITEMS[0]}/." "${PANEL_DIR}/"
 else
